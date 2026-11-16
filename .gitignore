@@ -1,0 +1,9 @@
+_build/
+.mooncakes/
+.local/
+__pycache__/
+*申报书*
+*验收报告*
+*审查报告*
+*AI辅助报告*
+*汇总报告*
