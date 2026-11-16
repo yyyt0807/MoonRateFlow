@@ -1,0 +1,3 @@
+# Use verified obstructions to guide FIFO capacity search
+
+With one producer and one consumer per FIFO, a different actor can only improve the readiness of an already enabled firing. We therefore use one deterministic ready queue as a complete fixed-capacity feasibility check rather than enumerating event orders. For total capacity, search monotone capacity vectors; a failed legal prefix gives a finite set of next capacity increases. Unlike repeated coordinate tightening this can prove a global minimum, but the frontier can grow exponentially, so an explicit state limit preserves an unknown outcome.
