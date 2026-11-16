@@ -8,6 +8,7 @@ pub suberror RuntimeError {
   ActorRejected(Int32, String)
   WrongOutputPorts(Int32, Int32, Int32)
   WrongOutputTokens(Int32, Int32, Int32)
+  ReentrantStep
   PeriodCounterOverflow
   InvalidCheckpoint
 }
@@ -23,8 +24,9 @@ pub struct Machine[T] {
   priv plan : Plan
   priv queues : FixedArray[Ring[T]]
   priv phases : FixedArray[Int32]
-  priv cursor : Int32
-  priv periods : UInt64
+  priv mut busy : Bool
+  priv mut cursor : Int32
+  priv mut periods : UInt64
 }
 
 ///|
@@ -71,6 +73,7 @@ pub fn[T] Machine::new(
     plan,
     queues,
     phases: FixedArray::make(plan.graph.actor_count(), 0),
+    busy: false,
     cursor: 0,
     periods: 0,
   }
