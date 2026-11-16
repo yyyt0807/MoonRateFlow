@@ -1,0 +1,423 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "local/moonrateflow"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn decode_bundle(BytesView, max_firings? : Int32) -> Bundle raise
+
+pub fn[T] decode_checkpoint(BytesView, (BytesView) -> Result[T, String], max_bytes? : Int32, max_tokens? : Int32, max_firings? : Int32) -> Machine[T] raise
+
+pub fn decode_graph(BytesView) -> Graph raise
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror BalanceError {
+  InconsistentRates(Int32)
+  PeriodTooLarge(Int32)
+}
+pub fn BalanceError::equal(Self, Self) -> Bool
+pub fn BalanceError::not_equal(Self, Self) -> Bool
+pub fn BalanceError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror CapacityError {
+  WrongCapacityCount(Int32, Int32)
+  InvalidChannelLimit(Int32, Int32, Int32, Int32)
+}
+pub fn CapacityError::equal(Self, Self) -> Bool
+pub fn CapacityError::not_equal(Self, Self) -> Bool
+pub fn CapacityError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror CheckpointError {
+  CheckpointSize(Int32, Int32)
+  TokenCodecError(Int32, Int32, String)
+}
+pub fn CheckpointError::equal(Self, Self) -> Bool
+pub fn CheckpointError::not_equal(Self, Self) -> Bool
+pub fn CheckpointError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror DelayError {
+  DelayCannotFit(Int32, Int64, Int32)
+}
+pub fn DelayError::equal(Self, Self) -> Bool
+pub fn DelayError::not_equal(Self, Self) -> Bool
+pub fn DelayError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror EventError {
+  EventLimit(Int64, Int32)
+  InvalidEventOrder(Int32, Int32)
+  MissingPredecessor(Int32, Int32)
+  InvalidCost(Int32, Int32)
+}
+pub fn EventError::equal(Self, Self) -> Bool
+pub fn EventError::not_equal(Self, Self) -> Bool
+pub fn EventError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror FlowError {
+  InvalidPhaseCount(Int32)
+  InvalidActor(Int32)
+  InvalidChannel(Int32)
+  InvalidRateLength(Int32, Int32)
+  InvalidRate(Int32)
+  InvalidCapacity(Int32)
+  InitialOverCapacity(Int32, Int32)
+  ZeroTotalRate
+  GraphSizeLimit
+  InvalidBudget(Int32)
+}
+pub fn FlowError::equal(Self, Self) -> Bool
+pub fn FlowError::not_equal(Self, Self) -> Bool
+pub fn FlowError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror ObstructionError {
+  PrefixTooLong(Int32, Int32)
+  PrefixCanContinue(Int32)
+  PrefixIsComplete
+}
+pub fn ObstructionError::equal(Self, Self) -> Bool
+pub fn ObstructionError::not_equal(Self, Self) -> Bool
+pub fn ObstructionError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror PlanError {
+  WrongPeriodLength(Int32, Int32)
+  ActorOutOfPeriod(Int32, Int32)
+  BlockedStep(Int32, Int32, Block)
+  PeriodNotClosed
+}
+pub fn PlanError::equal(Self, Self) -> Bool
+pub fn PlanError::not_equal(Self, Self) -> Bool
+pub fn PlanError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror RunError {
+  InvalidRun(Int32, Int32)
+  TooManyRuns(Int32, Int32)
+}
+pub fn RunError::equal(Self, Self) -> Bool
+pub fn RunError::not_equal(Self, Self) -> Bool
+pub fn RunError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror RuntimeError {
+  WrongInitialChannels(Int32, Int32)
+  WrongInitialTokens(Int32, Int32, Int32)
+  BufferBudgetExceeded(Int64, Int32)
+  WrongHandlerCount(Int32, Int32)
+  ActorRejected(Int32, String)
+  WrongOutputPorts(Int32, Int32, Int32)
+  WrongOutputTokens(Int32, Int32, Int32)
+  ReentrantStep
+  PeriodCounterOverflow
+  InvalidCheckpoint
+}
+pub fn RuntimeError::equal(Self, Self) -> Bool
+pub fn RuntimeError::not_equal(Self, Self) -> Bool
+pub fn RuntimeError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub suberror WireError {
+  InvalidWire
+}
+pub fn WireError::equal(Self, Self) -> Bool
+pub fn WireError::not_equal(Self, Self) -> Bool
+pub fn WireError::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Block {
+  NeedInput(Int32, Int32, Int32)
+  NeedSpace(Int32, Int32, Int32)
+}
+pub fn Block::equal(Self, Self) -> Bool
+pub fn Block::not_equal(Self, Self) -> Bool
+pub fn Block::to_repr(Self) -> @debug.Repr
+
+pub(all) enum BudgetSearch {
+  Optimal(Plan, Int32)
+  BudgetImpossible(Int32)
+  SearchLimited(Int32, Plan?)
+}
+
+pub struct Bundle {
+  // private fields
+}
+pub fn Bundle::graph(Self) -> Graph
+pub fn Bundle::plan(Self) -> Plan
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChannelChange {
+  channel : Int32
+  before : Int32
+  consumed : Int32
+  produced : Int32
+  after : Int32
+}
+pub fn ChannelChange::equal(Self, Self) -> Bool
+pub fn ChannelChange::not_equal(Self, Self) -> Bool
+pub fn ChannelChange::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChannelInfo {
+  source : Int32
+  target : Int32
+  initial : Int32
+  capacity : Int32
+}
+pub fn ChannelInfo::equal(Self, Self) -> Bool
+pub fn ChannelInfo::not_equal(Self, Self) -> Bool
+pub fn ChannelInfo::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChannelProfile {
+  peak : Int32
+  peak_after_step : Int32?
+  empty_after : Int32
+  full_after : Int32
+  transferred : Int64
+}
+pub fn ChannelProfile::equal(Self, Self) -> Bool
+pub fn ChannelProfile::not_equal(Self, Self) -> Bool
+pub fn ChannelProfile::to_repr(Self) -> @debug.Repr
+
+pub struct Checkpoint[T] {
+  // private fields
+}
+pub fn[T] Checkpoint::encode(Self[T], (T) -> Result[Bytes, String], max_bytes? : Int32) -> Bytes raise
+pub fn[T] Checkpoint::periods(Self[T]) -> UInt64
+pub fn[T] Checkpoint::position(Self[T]) -> Int32
+pub fn[T] Checkpoint::restore(Self[T], max_tokens? : Int32) -> Machine[T] raise RuntimeError
+pub fn[T] Checkpoint::tokens(Self[T]) -> Array[Array[T]]
+
+pub struct CompileProfile {
+  // private fields
+}
+pub fn CompileProfile::outcome(Self) -> Schedule
+pub fn CompileProfile::readiness_checks(Self) -> Int64
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CriticalPath {
+  cost : Int64
+  events : Array[Int32]
+}
+pub fn CriticalPath::equal(Self, Self) -> Bool
+pub fn CriticalPath::not_equal(Self, Self) -> Bool
+pub fn CriticalPath::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DelayEnvelope {
+  channel : Int32
+  min_initial : Int64
+  max_initial : Int64
+  min_capacity : Int64
+  limiting_read : Int32?
+  limiting_write : Int32?
+}
+pub fn DelayEnvelope::equal(Self, Self) -> Bool
+pub fn DelayEnvelope::not_equal(Self, Self) -> Bool
+pub fn DelayEnvelope::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Dependency {
+  previous : Int32
+  kind : DependencyKind
+}
+pub fn Dependency::equal(Self, Self) -> Bool
+pub fn Dependency::not_equal(Self, Self) -> Bool
+pub fn Dependency::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DependencyKind {
+  ActorOrder
+  TokenAvailable(Int32)
+  SlotAvailable(Int32)
+}
+pub fn DependencyKind::equal(Self, Self) -> Bool
+pub fn DependencyKind::not_equal(Self, Self) -> Bool
+pub fn DependencyKind::to_repr(Self) -> @debug.Repr
+
+pub struct Draft {
+  // private fields
+}
+pub fn Draft::actor(Self, String, phases? : Int32) -> Int32 raise FlowError
+pub fn Draft::actor_count(Self) -> Int32
+pub fn Draft::channel(Self, Int32, Int32, ArrayView[Int32], ArrayView[Int32], initial? : Int32, capacity? : Int32) -> Int32 raise FlowError
+pub fn Draft::channel_count(Self) -> Int32
+pub fn Draft::freeze(Self) -> Graph
+pub fn Draft::new() -> Self
+pub fn Draft::sdf(Self, Int32, Int32, Int32, Int32, initial? : Int32, capacity? : Int32) -> Int32 raise FlowError
+
+pub struct EventDag {
+  // private fields
+}
+pub fn EventDag::critical(Self, ArrayView[Int32]) -> CriticalPath raise
+pub fn EventDag::predecessors(Self, Int32) -> Array[Dependency]?
+pub fn EventDag::reorder(Self, ArrayView[Int32]) -> Plan raise
+pub fn EventDag::size(Self) -> Int32
+pub fn EventDag::waves(Self) -> Array[Array[Int32]]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FeedbackRegion {
+  actors : Array[Int32]
+  channels : Array[Int32]
+  delay_tokens : Int64
+}
+pub fn FeedbackRegion::equal(Self, Self) -> Bool
+pub fn FeedbackRegion::not_equal(Self, Self) -> Bool
+pub fn FeedbackRegion::to_repr(Self) -> @debug.Repr
+
+pub struct Firing {
+  // private fields
+}
+pub fn Firing::actor(Self) -> Int32
+pub fn Firing::inputs(Self) -> Array[Port]
+pub fn Firing::outputs(Self) -> Array[Port]
+pub fn Firing::phase(Self) -> Int32
+pub fn Firing::step(Self) -> Int32
+
+pub struct Graph {
+  // private fields
+}
+pub fn Graph::actor_count(Self) -> Int32
+pub fn Graph::actor_name(Self, Int32) -> String?
+pub fn Graph::balance(Self, max_firings? : Int32) -> Repetition raise
+pub fn Graph::capacity_lower_bounds(Self) -> Array[Int32]
+pub fn Graph::channel_count(Self) -> Int32
+pub fn Graph::channel_info(Self, Int32) -> ChannelInfo?
+pub fn Graph::compile(Self, max_firings? : Int32) -> Schedule raise
+pub fn Graph::compile_profile(Self, max_firings? : Int32) -> CompileProfile raise
+pub fn Graph::compile_with_limits(Self, ArrayView[Int32], max_firings? : Int32) -> Schedule raise
+pub fn Graph::components(Self) -> Array[Array[Int32]]
+pub fn Graph::decode_plan(Self, BytesView, max_firings? : Int32) -> Plan raise
+pub fn Graph::delay_envelopes(Self, ArrayView[Int32], max_firings? : Int32) -> Array[DelayEnvelope] raise
+pub fn Graph::encode(Self) -> Bytes raise WireError
+pub fn Graph::explain_wait(Self, ArrayView[Int32], capacities? : ArrayView[Int32], max_firings? : Int32) -> WaitReport raise
+pub fn Graph::feedback_regions(Self) -> Array[FeedbackRegion]
+pub fn Graph::fit_budget(Self, Int64, max_states? : Int32, max_firings? : Int32) -> BudgetSearch raise
+pub fn Graph::partition(Self) -> Array[Partition]
+pub fn Graph::phase_count(Self, Int32) -> Int32?
+pub fn Graph::plan_delays(Self, ArrayView[Int32], max_firings? : Int32) -> Plan raise
+pub fn Graph::ports(Self, Int32, Int32) -> (Array[Port], Array[Port])?
+pub fn Graph::rates(Self, Int32) -> (Array[Int32], Array[Int32])?
+pub fn Graph::strong_components(Self) -> Array[Array[Int32]]
+pub fn Graph::tighten(Self, max_firings? : Int32, max_probes? : Int32) -> Tightening raise
+pub fn Graph::verify(Self, ArrayView[Int32], max_firings? : Int32) -> Plan raise
+pub fn Graph::verify_runs(Self, ArrayView[Run], max_firings? : Int32) -> Plan raise
+pub fn Graph::verify_stall(Self, ArrayView[Int32], capacities? : ArrayView[Int32], max_firings? : Int32) -> Stalled raise
+pub fn Graph::verify_with_limits(Self, ArrayView[Int32], ArrayView[Int32], max_firings? : Int32) -> Plan raise
+pub fn Graph::with_initial(Self, ArrayView[Int32]) -> Self raise
+
+pub struct Machine[T] {
+  // private fields
+}
+pub fn[T] Machine::checkpoint(Self[T]) -> Checkpoint[T]
+pub fn[T] Machine::contents(Self[T], Int32) -> Array[T] raise FlowError
+pub fn[T] Machine::new(Plan, ArrayView[Array[T]], max_tokens? : Int32) -> Self[T] raise RuntimeError
+pub fn[T] Machine::next(Self[T]) -> Firing?
+pub fn[T] Machine::periods(Self[T]) -> UInt64
+pub fn[T] Machine::position(Self[T]) -> Int32
+pub fn[T] Machine::run(Self[T], ArrayView[(Firing, Array[Array[T]]) -> Result[Array[Array[T]], String]], Int32) -> Int32 raise
+pub fn[T] Machine::run_period(Self[T], ArrayView[(Firing, Array[Array[T]]) -> Result[Array[Array[T]], String]]) -> Int32 raise
+pub fn[T] Machine::step(Self[T], (Firing, Array[Array[T]]) -> Result[Array[Array[T]], String]) -> Bool raise RuntimeError
+
+pub struct Partition {
+  // private fields
+}
+pub fn Partition::graph(Self) -> Graph
+pub fn Partition::original_actors(Self) -> Array[Int32]
+pub fn Partition::original_channels(Self) -> Array[Int32]
+
+pub struct Plan {
+  // private fields
+}
+pub fn Plan::actor_at(Self, Int32) -> Int32?
+pub fn Plan::capacities(Self) -> Array[Int32]
+pub fn Plan::encode(Self) -> Bytes
+pub fn Plan::encode_bundle(Self) -> Bytes raise WireError
+pub fn Plan::event_dag(Self, max_incidence? : Int32) -> EventDag raise EventError
+pub fn Plan::graph(Self) -> Graph
+pub fn Plan::order(Self) -> Array[Int32]
+pub fn Plan::partition(Self) -> Array[(Partition, Self)] raise
+pub fn Plan::peaks(Self) -> Array[Int32]
+pub fn Plan::pin_peaks(Self) -> Self
+pub fn Plan::profile(Self) -> Array[ChannelProfile]
+pub fn Plan::repetition(Self) -> Repetition
+pub fn[T] Plan::restore_at(Self, Int32, UInt64, ArrayView[Array[T]], max_tokens? : Int32) -> Machine[T] raise RuntimeError
+pub fn Plan::runs(Self) -> Array[Run]
+pub fn Plan::size(Self) -> Int32
+pub fn Plan::total_buffer_tokens(Self) -> Int64
+pub fn Plan::walk(Self, Int32, (Firing, Array[ChannelChange]) -> Bool) -> Int32 raise FlowError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Port {
+  channel : Int32
+  count : Int32
+}
+pub fn Port::equal(Self, Self) -> Bool
+pub fn Port::not_equal(Self, Self) -> Bool
+pub fn Port::to_repr(Self) -> @debug.Repr
+
+pub struct Repetition {
+  // private fields
+}
+pub fn Repetition::cycles(Self) -> Array[Int32]
+pub fn Repetition::firings(Self) -> Array[Int32]
+pub fn Repetition::size(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Run {
+  actor : Int32
+  length : Int32
+}
+pub fn Run::equal(Self, Self) -> Bool
+pub fn Run::not_equal(Self, Self) -> Bool
+pub fn Run::to_repr(Self) -> @debug.Repr
+
+pub(all) enum Schedule {
+  Scheduled(Plan)
+  Blocked(Stalled)
+}
+
+pub struct Stalled {
+  // private fields
+}
+pub fn Stalled::prefix(Self) -> Array[Int32]
+pub fn Stalled::reasons(Self) -> Array[(Int32, Block)]
+
+pub(all) enum Tightening {
+  Fit(Plan, Int32, Bool)
+  Unfit(Stalled)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WaitEdge {
+  actor : Int32
+  peer : Int32
+  reason : Block
+}
+pub fn WaitEdge::equal(Self, Self) -> Bool
+pub fn WaitEdge::not_equal(Self, Self) -> Bool
+pub fn WaitEdge::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WaitReport {
+  edges : Array[WaitEdge]
+  cycles : Array[Array[Int32]]
+  completed_peers : Array[Int32]
+}
+pub fn WaitReport::equal(Self, Self) -> Bool
+pub fn WaitReport::not_equal(Self, Self) -> Bool
+pub fn WaitReport::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+pub type Handler[T] = (Firing, Array[Array[T]]) -> Result[Array[Array[T]], String]
+
+// Traits
