@@ -74,3 +74,30 @@ test "checkpoint token decoding fails deterministically at first bad token" {
     },
   )
 }
+
+///|
+test "checkpoint framing errors cannot run a partial token decoder" {
+  let d = Draft::new()
+  ignore(d.actor("copy"))
+  ignore(d.sdf(0, 0, 2, 2, initial=2, capacity=2))
+  let m = Machine::new(d.freeze().verify([0]), [[24, 25]])
+  let raw = m.checkpoint().encode(encode_int_token)
+  let mut calls = 0
+  let decode = bytes => {
+    calls += 1
+    decode_int_token(bytes)
+  }
+  assert_true(
+    try {
+      ignore(decode_checkpoint(raw[:raw.length() - 1], decode))
+      false
+    } catch {
+      InvalidWire => true
+      _ => false
+    },
+  )
+  assert_eq(calls, 0)
+  let restored = decode_checkpoint(raw[:], decode)
+  assert_eq(restored.contents(0), [24, 25])
+  assert_eq(calls, 2)
+}
