@@ -40,3 +40,12 @@ test "invalid UTF-8 and oversized graph headers fail before model allocation" {
     )
   }
 }
+
+///|
+test "a leading Unicode byte-order mark inside an actor name is data" {
+  let d = Draft::new()
+  let name = "\u{feff}signal"
+  ignore(d.actor(name))
+  let bytes = d.freeze().encode()
+  assert_eq(decode_graph(bytes[:]).actor_name(0), Some(name))
+}

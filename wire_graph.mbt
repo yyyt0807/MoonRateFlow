@@ -11,6 +11,10 @@ pub fn Graph::encode(self : Graph) -> Bytes raise WireError {
       raise InvalidWire
     }
     let name = @utf8.encode(actor.name[:])
+    let decoded = @utf8.decode(name[:]) catch { _ => raise InvalidWire }
+    if decoded != actor.name {
+      raise InvalidWire
+    }
     if name.length() > 4096 {
       raise InvalidWire
     }
@@ -46,7 +50,7 @@ fn Reader::read_name(self : Reader) -> String raise WireError {
     raise InvalidWire
   }
   let next = self.at + n
-  let name = @utf8.decode(self.bytes[self.at:next], ignore_bom=true) catch {
+  let name = @utf8.decode(self.bytes[self.at:next], ignore_bom=false) catch {
     _ => raise InvalidWire
   }
   self.at = next
