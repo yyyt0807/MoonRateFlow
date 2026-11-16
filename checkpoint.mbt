@@ -42,7 +42,7 @@ fn Plan::execution_at(self : Plan, position : Int32) -> Execution {
 ///|
 /// Restore queue state for this plan. The caller must associate it with
 /// the same graph and restore external actor state independently.
-pub fn[T] Plan::resume(
+pub fn[T] Plan::restore_at(
   self : Plan,
   position : Int32,
   periods : UInt64,
@@ -83,5 +83,5 @@ pub fn[T] Checkpoint::restore(
   self : Checkpoint[T],
   max_tokens~ : Int32 = 1000000,
 ) -> Machine[T] raise RuntimeError {
-  self.plan.resume(self.step, self.periods, self.tokens[:], max_tokens~)
+  self.plan.restore_at(self.step, self.periods, self.tokens[:], max_tokens~)
 }

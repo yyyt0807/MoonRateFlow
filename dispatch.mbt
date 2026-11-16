@@ -5,8 +5,7 @@ pub type Handler[T] = (Firing, Array[Array[T]]) -> Result[
 ]
 
 ///|
-fn[T] Machine::validate_outputs(
-  self : Machine[T],
+fn[T] validate_outputs(
   fire : Firing,
   rows : Array[Array[T]],
 ) -> Unit raise RuntimeError {
@@ -69,7 +68,7 @@ pub fn[T] Machine::step(
     Ok(value) => value
     Err(message) => raise ActorRejected(fire.actor, message)
   }
-  self.validate_outputs(fire, output)
+  validate_outputs(fire, output)
   self.commit_firing(fire, output)
   true
 }
