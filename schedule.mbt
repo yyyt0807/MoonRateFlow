@@ -36,20 +36,30 @@ fn Execution::stalled(self : Execution, order : Array[Int32]) -> Stalled {
 }
 
 ///|
-fn Graph::schedule_with(
+fn Graph::schedule_counted(
   self : Graph,
   repetition : Repetition,
   caps : FixedArray[Int32],
-) -> Schedule {
+) -> (Schedule, Int64) {
   let state = Execution::new(self, repetition, caps)
   let ready = Ready::new(self.actor_count())
+  let watcher = FixedArray::make(self.actor_count(), -1)
+  let mut checks = 0L
   let order = Array(capacity=repetition.total)
   for actor in 0..<self.actor_count() {
     ready.put(actor)
   }
   while ready.take() is Some(actor) {
-    if state.done(actor) || state.blocked(actor) is Some(_) {
+    if state.done(actor) {
       continue
+    }
+    checks += 1
+    match state.blocked(actor) {
+      Some(NeedInput(id, _, _)) | Some(NeedSpace(id, _, _)) => {
+        watcher[actor] = id
+        continue
+      }
+      None => watcher[actor] = -1
     }
     state.fire(actor)
     order.push(actor)
@@ -58,22 +68,31 @@ fn Graph::schedule_with(
     }
     for id in self.incoming[actor] {
       let peer = self.channels[id].source
-      if !state.done(peer) {
+      if watcher[peer] == id {
         ready.put(peer)
       }
     }
     for id in self.outgoing[actor] {
       let peer = self.channels[id].target
-      if !state.done(peer) {
+      if watcher[peer] == id {
         ready.put(peer)
       }
     }
   }
   if state.closed() {
-    Scheduled(state.plan(order))
+    (Scheduled(state.plan(order)), checks)
   } else {
-    Blocked(state.stalled(order))
+    (Blocked(state.stalled(order)), checks)
   }
+}
+
+///|
+fn Graph::schedule_with(
+  self : Graph,
+  repetition : Repetition,
+  caps : FixedArray[Int32],
+) -> Schedule {
+  self.schedule_counted(repetition, caps).0
 }
 
 ///|
