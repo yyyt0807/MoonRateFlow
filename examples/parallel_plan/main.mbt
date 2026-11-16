@@ -1,0 +1,20 @@
+///|
+fn main raise {
+  let d = @flow.Draft::new()
+  let x = d.actor("parse")
+  let y = d.actor("project")
+  let z = d.actor("merge")
+  let out = d.actor("index")
+  ignore(d.sdf(x, z, 1, 1, capacity=1))
+  ignore(d.sdf(y, z, 1, 1, capacity=1))
+  ignore(d.sdf(z, out, 1, 1, capacity=1))
+  let p = d.freeze().verify([x, y, z, out])
+  let events = p.event_dag()
+  assert_eq(events.waves(), [[0, 1], [2], [3]])
+  let critical = events.critical([2, 6, 4, 8])
+  assert_eq(critical.cost, 18L)
+  assert_eq(critical.events, [1, 2, 3])
+  let alternate = events.reorder([1, 0, 2, 3])
+  assert_eq(alternate.peaks(), [1, 1, 1])
+  println("parallel plan: two first-wave actors, weighted critical cost 18")
+}

@@ -1,0 +1,5 @@
+import {
+  "local/moonrateflow" @flow,
+}
+
+pkgtype(kind: "executable")
