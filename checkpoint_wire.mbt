@@ -120,16 +120,27 @@ pub fn[T] decode_checkpoint(
   if occupied * 4L > (data.length() - r.at).to_int64() {
     raise InvalidWire
   }
-  let rows = Array::makei(plan.graph.channel_count(), ch => {
-    Array::makei(state.used[ch], i => {
-      match decode_token(r.packet()) {
-        Ok(token) => token
-        Err(why) => raise TokenCodecError(ch, i, why)
-      }
-    })
-  })
+  // Validate the complete packet framing before invoking application code.
+  // Rewind and decode straight into the final rings, without retaining rows
+  // or repeating the schedule prefix replay.
+  let payload_start = r.at
+  for _ in 0..<occupied.to_int() {
+    ignore(r.packet())
+  }
   if r.at != data.length() {
     raise InvalidWire
   }
-  plan.restore_at(at, periods, rows[:], max_tokens~)
+  r.at = payload_start
+  let queues = FixedArray::makei(plan.graph.channel_count(), ch => {
+    let ring = Ring::new(plan.peaks[ch])
+    for i in 0..<state.used[ch] {
+      match decode_token(r.packet()) {
+        Ok(token) => ring.push(token)
+        Err(why) => raise TokenCodecError(ch, i, why)
+      }
+    }
+    ring
+  })
+  let phases = FixedArray::makei(plan.graph.actor_count(), i => state.phase(i))
+  { plan, queues, phases, busy: false, cursor: at, periods, }
 }
