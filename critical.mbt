@@ -52,6 +52,6 @@ pub fn EventDag::critical(
     events.push(i)
     i = parents[i]
   }
-  events.rev_inplace()
+  events.rev_in_place()
   { cost: scores[best], events, }
 }

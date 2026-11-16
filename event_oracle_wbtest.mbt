@@ -2,7 +2,7 @@
 test "wave reorders across varied delay and backpressure remain legal" {
   let mut counted = 0
   for i in 1..<201 {
-    let g = small_cycle(i.to_uint() * 881441U)
+    let g = small_cycle(i.reinterpret_as_uint() * 881441U)
     guard g.compile() is Scheduled(p) else { continue }
     let dag = p.event_dag()
     let shuffled = []

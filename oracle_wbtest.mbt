@@ -64,9 +64,9 @@ fn small_cycle(seed : UInt32) -> Graph raise {
   let mut entropy = seed
   for channel in 0..<3 {
     entropy = variation(entropy)
-    let out = (entropy % 3U).to_int()
-    let input = ((entropy >> 5) % 3U).to_int()
-    let delay = ((entropy >> 10) % 3U).to_int()
+    let out = (entropy % 3U).reinterpret_as_int()
+    let input = ((entropy >> 5) % 3U).reinterpret_as_int()
+    let delay = ((entropy >> 10) % 3U).reinterpret_as_int()
     let from = if entropy % 5U == 0 { (channel + 1) % 3 } else { channel }
     ignore(
       d.channel(
@@ -85,7 +85,7 @@ fn small_cycle(seed : UInt32) -> Graph raise {
 ///|
 test "worklist matches exhaustive bounded CSDF schedule enumeration" {
   for i in 1..<181 {
-    let g = small_cycle(i.to_uint() * 987643U)
+    let g = small_cycle(i.reinterpret_as_uint() * 987643U)
     for cap in 2..<5 {
       let limits = [cap, cap, cap]
       let enumerated = reference_order(g, limits)
@@ -112,7 +112,7 @@ test "worklist matches exhaustive bounded CSDF schedule enumeration" {
 ///|
 test "obstruction-guided total search matches explicit capacity enumeration" {
   for i in 1..<81 {
-    let g = small_cycle(i.to_uint() * 292093U)
+    let g = small_cycle(i.reinterpret_as_uint() * 292093U)
     let lows = g.capacity_lower_bounds()
     let mut best = 13
     for a in lows[0]..<5 {
