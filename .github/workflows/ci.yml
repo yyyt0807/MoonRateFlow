@@ -1,0 +1,31 @@
+name: MoonBit CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: hustcer/setup-moonbit@618b32d610fecdbe9069cefcc01b7bcdb03ede29
+        with:
+          version: '0.10.20+65efd5b93'
+          core-version: '0.10.20+65efd5b93'
+      - run: moon version --all
+      - run: moon fmt --check
+      - run: moon check --target all --deny-warn
+      - run: moon build --target all --deny-warn
+      - run: moon test --target all --deny-warn
+      - run: |
+          moon run examples/sensor_fusion --deny-warn
+          moon run examples/audio_blocks --deny-warn
+          moon run examples/edge_batches --deny-warn
+          moon run examples/parallel_plan --deny-warn
+      - run: python3 tools/count_moonbit.py 4001
+      - run: |
+          moon info
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
