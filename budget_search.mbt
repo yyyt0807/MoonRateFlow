@@ -12,7 +12,7 @@ pub fn Graph::fit_budget(
   }
   if max_states < 1 ||
     max_states > 100000 ||
-    max_states.to_int64() * self.channel_count().to_int64() > 4000000L {
+    max_states.to_int64() * self.channel_count().to_int64() > 4194304L {
     raise InvalidBudget(max_states)
   }
   let q = self.balance(max_firings~)
@@ -38,7 +38,7 @@ pub fn Graph::fit_budget(
       }
   }
   let frontier : CapQueue = { heap: [], }
-  let visited : Map[Bytes, Bool] = {}
+  let visited : Map[Bytes, Bool] = Map([])
   frontier.insert({ caps: minimum, total, serial: 0, })
   visited[capacity_key(minimum)] = true
   let mut tried = 0

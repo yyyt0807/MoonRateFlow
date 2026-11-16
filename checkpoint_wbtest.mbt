@@ -27,7 +27,7 @@ test "mid-phase checkpoint preserves remaining actors, queue order and period" {
   assert_eq(m.periods(), 0UL)
   assert_true(
     try {
-      ignore(p.resume(1, 0UL, [[3]]))
+      ignore(p.restore_at(1, 0UL, [[3]]))
       false
     } catch {
       InvalidCheckpoint => true
