@@ -1,0 +1,6 @@
+import {
+  "local/moonrateflow" @flow,
+  "moonbitlang/core/bench",
+}
+
+pkgtype(kind: "executable")
