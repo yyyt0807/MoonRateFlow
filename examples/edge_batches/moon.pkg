@@ -1,5 +1,6 @@
 import {
-  "local/moonrateflow" @flow,
+  "yyyt0807/moonrateflow" @flow,
+  "moonbitlang/core/encoding/utf8",
 }
 
 pkgtype(kind: "executable")

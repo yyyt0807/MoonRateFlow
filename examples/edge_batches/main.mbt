@@ -7,6 +7,7 @@ fn main raise {
   ignore(d.channel(b, a, [1, 0], [0, 1], initial=1, capacity=3))
   let graph = d.freeze()
   assert_true(graph.fit_budget(2L) is @flow.BudgetImpossible(_))
+  assert_true(graph.fit_budget(3L, max_states=1) is @flow.SearchLimited(1, _))
   guard graph.fit_budget(3L) is @flow.Optimal(plan, _) else {
     abort("budget should fit")
   }
@@ -35,10 +36,26 @@ fn main raise {
       }
     },
   ]
-  assert_eq(m.run_period(handlers[:]), 4)
+  assert_eq(m.run(handlers[:], 1), 1)
+  let bytes = m.checkpoint().encode(s => Ok(@utf8.encode(s[:])))
+  let resumed = @flow.decode_checkpoint(
+    bytes[:],
+    b => {
+      let text = @utf8.decode(b, ignore_bom=false) catch {
+        _ => return Err("invalid UTF-8")
+      }
+      Ok(text)
+    },
+    max_tokens=3,
+  )
+  assert_eq(resumed.position(), 1)
+  assert_eq(resumed.run_period(handlers[:]), 3)
+  assert_eq(resumed.periods(), 1UL)
+  assert_eq(checked.length(), 2)
   assert_true(checked.contains("previous-result"))
   assert_true(checked.contains("previous-request"))
-  assert_eq(m.contents(0), ["request"])
-  assert_eq(m.contents(1), ["result"])
+  assert_eq(resumed.contents(0), ["request"])
+  assert_eq(resumed.contents(1), ["result"])
+  assert_eq(m.position(), 1)
   println("edge batches: 2 slots impossible, 3 slots proven sufficient")
 }
