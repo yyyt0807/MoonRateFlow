@@ -11,6 +11,10 @@ fn main raise {
     abort("sensor graph stalled")
   }
   assert_eq(plan.repetition().cycles(), [2, 1, 1])
+  assert_eq(plan.peaks(), [4, 1])
+  let layout = plan.buffer_layout([4, 4], [4, 4], max_bytes=20L)
+  assert_eq(layout.offsets, [0L, 16L])
+  assert_eq(layout.bytes, 20L)
   let machine : @flow.Machine[Int32] = @flow.Machine::new(
     plan,
     [[], []],

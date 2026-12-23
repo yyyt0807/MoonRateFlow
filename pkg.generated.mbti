@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "local/moonrateflow"
+package "yyyt0807/moonrateflow"
 
 import {
   "moonbitlang/core/debug",
@@ -77,6 +77,16 @@ pub fn FlowError::not_equal(Self, Self) -> Bool
 pub fn FlowError::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub suberror LayoutError {
+  WrongLayoutCount(Int32, Int32, Int32)
+  InvalidSlot(Int32, Int32, Int32)
+  ArenaTooSmall(Int64, Int64)
+}
+pub fn LayoutError::equal(Self, Self) -> Bool
+pub fn LayoutError::not_equal(Self, Self) -> Bool
+pub fn LayoutError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub suberror ObstructionError {
   PrefixTooLong(Int32, Int32)
   PrefixCanContinue(Int32)
@@ -124,6 +134,19 @@ pub fn RuntimeError::not_equal(Self, Self) -> Bool
 pub fn RuntimeError::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub suberror TimingError {
+  InvalidWorkers(Int32)
+  TimingSize(Int32, Int32)
+  TimingCost(Int32, Int32)
+  TimingBudget(Int64, Int64)
+  InvalidTiming(Int32, String)
+  InvalidDeadline(Int64)
+}
+pub fn TimingError::equal(Self, Self) -> Bool
+pub fn TimingError::not_equal(Self, Self) -> Bool
+pub fn TimingError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub suberror WireError {
   InvalidWire
 }
@@ -145,6 +168,12 @@ pub(all) enum BudgetSearch {
   Optimal(Plan, Int32)
   BudgetImpossible(Int32)
   SearchLimited(Int32, Plan?)
+}
+
+pub(all) struct BufferLayout {
+  offsets : Array[Int64]
+  bytes : Int64
+  base_alignment : Int32
 }
 
 pub struct Bundle {
@@ -195,6 +224,7 @@ pub fn[T] Checkpoint::encode(Self[T], (T) -> Result[Bytes, String], max_bytes? :
 pub fn[T] Checkpoint::periods(Self[T]) -> UInt64
 pub fn[T] Checkpoint::position(Self[T]) -> Int32
 pub fn[T] Checkpoint::restore(Self[T], max_tokens? : Int32) -> Machine[T] raise RuntimeError
+pub fn[T] Checkpoint::resume_on(Self[T], Plan, max_tokens? : Int32) -> Machine[T] raise RuntimeError
 pub fn[T] Checkpoint::tokens(Self[T]) -> Array[Array[T]]
 
 pub struct CompileProfile {
@@ -211,6 +241,12 @@ pub(all) struct CriticalPath {
 pub fn CriticalPath::equal(Self, Self) -> Bool
 pub fn CriticalPath::not_equal(Self, Self) -> Bool
 pub fn CriticalPath::to_repr(Self) -> @debug.Repr
+
+pub(all) enum DeadlineResult {
+  Meets(TimedPlan, Bool)
+  DeadlineImpossible(Int64)
+  Undecided(Int32)
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct DelayEnvelope {
@@ -259,9 +295,13 @@ pub struct EventDag {
   // private fields
 }
 pub fn EventDag::critical(Self, ArrayView[Int32]) -> CriticalPath raise
+pub fn EventDag::fit_deadline(Self, ArrayView[Int32], Int64, Int32, max_checks? : Int64) -> DeadlineResult raise
 pub fn EventDag::predecessors(Self, Int32) -> Array[Dependency]?
 pub fn EventDag::reorder(Self, ArrayView[Int32]) -> Plan raise
+pub fn EventDag::schedule_priority(Self, ArrayView[Int32], Int32, max_checks? : Int64) -> TimedPlan raise
+pub fn EventDag::schedule_timed(Self, ArrayView[Int32], Int32, max_checks? : Int64) -> TimedPlan raise
 pub fn EventDag::size(Self) -> Int32
+pub fn EventDag::verify_timing(Self, ArrayView[Int32], Int32, ArrayView[TimedEvent]) -> TimedPlan raise
 pub fn EventDag::waves(Self) -> Array[Array[Int32]]
 
 #derive(Eq, @debug.Debug)
@@ -320,11 +360,13 @@ pub struct Machine[T] {
 }
 pub fn[T] Machine::checkpoint(Self[T]) -> Checkpoint[T]
 pub fn[T] Machine::contents(Self[T], Int32) -> Array[T] raise FlowError
+pub fn[T] Machine::fork(Self[T], copy_token~ : (T) -> T, max_tokens? : Int32) -> Self[T] raise RuntimeError
 pub fn[T] Machine::new(Plan, ArrayView[Array[T]], max_tokens? : Int32) -> Self[T] raise RuntimeError
 pub fn[T] Machine::next(Self[T]) -> Firing?
 pub fn[T] Machine::periods(Self[T]) -> UInt64
 pub fn[T] Machine::position(Self[T]) -> Int32
 pub fn[T] Machine::run(Self[T], ArrayView[(Firing, Array[Array[T]]) -> Result[Array[Array[T]], String]], Int32) -> Int32 raise
+pub fn[T] Machine::run_atomic(Self[T], ArrayView[(Firing, Array[Array[T]]) -> Result[Array[Array[T]], String]], Int32, copy_token~ : (T) -> T, max_tokens? : Int32) -> Int32 raise
 pub fn[T] Machine::run_period(Self[T], ArrayView[(Firing, Array[Array[T]]) -> Result[Array[Array[T]], String]]) -> Int32 raise
 pub fn[T] Machine::step(Self[T], (Firing, Array[Array[T]]) -> Result[Array[Array[T]], String]) -> Bool raise RuntimeError
 
@@ -339,6 +381,7 @@ pub struct Plan {
   // private fields
 }
 pub fn Plan::actor_at(Self, Int32) -> Int32?
+pub fn Plan::buffer_layout(Self, ArrayView[Int32], ArrayView[Int32], max_bytes? : Int64) -> BufferLayout raise LayoutError
 pub fn Plan::capacities(Self) -> Array[Int32]
 pub fn Plan::encode(Self) -> Bytes
 pub fn Plan::encode_bundle(Self) -> Bytes raise WireError
@@ -396,6 +439,29 @@ pub(all) enum Tightening {
   Fit(Plan, Int32, Bool)
   Unfit(Stalled)
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TimedEvent {
+  event : Int32
+  worker : Int32
+  start : Int64
+  finish : Int64
+}
+pub fn TimedEvent::equal(Self, Self) -> Bool
+pub fn TimedEvent::not_equal(Self, Self) -> Bool
+pub fn TimedEvent::to_repr(Self) -> @debug.Repr
+
+pub struct TimedPlan {
+  // private fields
+}
+pub fn TimedPlan::events(Self) -> Array[TimedEvent]
+pub fn TimedPlan::execution_plan(Self) -> Plan raise
+pub fn TimedPlan::lower_bound(Self) -> Int64
+pub fn TimedPlan::makespan(Self) -> Int64
+pub fn TimedPlan::meets_deadline(Self, Int64) -> Bool raise TimingError
+pub fn TimedPlan::proven_optimal(Self) -> Bool
+pub fn TimedPlan::slack(Self, Int64) -> Array[Int64] raise TimingError
+pub fn TimedPlan::worker_count(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) struct WaitEdge {

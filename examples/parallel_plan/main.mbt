@@ -16,5 +16,26 @@ fn main raise {
   assert_eq(critical.events, [1, 2, 3])
   let alternate = events.reorder([1, 0, 2, 3])
   assert_eq(alternate.peaks(), [1, 1, 1])
+  guard events.fit_deadline([2, 6, 4, 8], 18L, 4) is @flow.Meets(timed, true) else {
+    abort("two workers suffice, one cannot")
+  }
+  assert_eq(timed.worker_count(), 2)
+  assert_eq(timed.slack(18L), [4L, 0L, 0L, 0L])
+  let live : @flow.Machine[Int32] = @flow.Machine::new(p, [[], [], []])
+  let result = []
+  let handlers : Array[@flow.Handler[Int32]] = [
+    (_, _) => Ok([[8]]),
+    (_, _) => Ok([[3]]),
+    (_, xs) => Ok([[xs[0][0] - xs[1][0]]]),
+    (_, xs) => {
+      result.push(xs[0][0])
+      Ok([])
+    },
+  ]
+  assert_eq(live.run(handlers[:], 2), 2)
+  let migrated = live.checkpoint().resume_on(alternate, max_tokens=3)
+  assert_eq(migrated.run_period(handlers[:]), 2)
+  assert_eq(result, [5])
+  assert_eq(migrated.periods(), 1UL)
   println("parallel plan: two first-wave actors, weighted critical cost 18")
 }
