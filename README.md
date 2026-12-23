@@ -6,7 +6,13 @@ A portable MoonBit compiler and runtime for synchronous and cyclo-static dataflo
 
 ## 快速开始
 
-使用 MoonBit 编译器 v0.10.20 或兼容新版，从本地目录运行：
+在已有 MoonBit 工程中安装 [MoonRateFlow 0.1.0](https://mooncakes.io/docs/yyyt0807/moonrateflow@0.1.0)，然后在消费包的 `moon.pkg` 中导入 `import { "yyyt0807/moonrateflow" @flow, }`。
+
+```sh
+moon add yyyt0807/moonrateflow@0.1.0
+```
+
+使用 MoonBit 编译器 v1.0.0-rc1 或兼容新版，从本地目录运行：
 
 ```sh
 moon check --deny-warn
@@ -17,7 +23,7 @@ moon run examples/edge_batches
 moon run examples/parallel_plan
 ```
 
-本地消费者可以把本项目和自己的模块加入同一个 [MoonBit workspace](https://docs.moonbitlang.com/en/latest/toolchain/moon/workspace.html)。在消费者的 `moon.mod` 里写 `import { "local/moonrateflow@0.1.0", }`，在 `moon.pkg` 里写 `import { "local/moonrateflow" @flow, }`。发布前使用临时的 `local` 命名空间。
+下面的示例展示了每次生产两个样本、每次消费三个样本时，一个周期如何在四个缓冲槽内完成。
 
 ```moonbit
 let draft = @flow.Draft::new()
@@ -60,3 +66,29 @@ assert_eq(runner.run_period(handlers[:]), 5)
 ## 许可与来源
 
 MIT。实现与样例为本项目独立编写，依赖 MoonBit core（[Apache-2.0](https://github.com/moonbitlang/core/blob/main/LICENSE)）。算法背景参见 [Lee 和 Messerschmitt 的 SDF 静态调度](https://ptolemy.berkeley.edu/publications/papers/87/staticscheduling/) 及 [Bilsen 等人的 CSDF 模型](https://doi.org/10.1109/78.485935)。没有移植其源码或夹具。
+
+## 十二月核心扩展
+
+数据流状态分叉与原子批次执行。sample 产生令牌后，consume 拒绝批次，原机的队列、游标和周期不变；修正回调后重试，一次提交完整周期。fork 用显式复制器隔离可变令牌。
+
+入口为 Machine::fork、Machine::run_atomic。实现边界、复杂度和相关项目差异见 [本期交付说明](docs/december-2026.md)。
+
+[SignalKit](https://mooncakes.io/docs/cn-wn/moonsignalkit) 提供信号算法，core/async 提供异步运行能力。这里的独立契约是 SDF/CSDF 精确平衡、容量证明与固定计划的有界 FIFO 执行。
+
+    moon run examples/transactional_pipeline --target wasm-gc --deny-warn
+
+Windows 可用 ./tools/windows/moon.ps1 替换 moon，首次构建适配器需要 MSVC Build Tools。该工具只归一化官方子工具的 Windows 扩展路径。源码、NOTICE 和 Apache-2.0 许可证在 tools/windows，复用来源为本地 MoonArgue（经 MoonUriTemplate/MoonTUF）。核心与合成测试仍为本项目 MIT 实现。
+
+## 周期计划的部署与恢复
+
+[项目定义与交付合同](docs/delivery-contract.md) 约定完整周期、容量可行性、令牌执行及失败恢复。本期增加 EventDag::schedule_timed、verify_timing 和 TimedPlan：输入事件耗时与有限工作槽，生成安排并独立拒绝前驱未完成、重复/缺失事件、时长错误和工作槽重叠。
+
+    moon run examples/timed_pipeline --deny-warn
+
+proven_optimal 仅表示达到给定 EventDag 的工期下界，模型 deadline 不是真实硬实时保证。时间制品不允许并发使用同一个 Machine。fork/run_atomic 新增显式 max_tokens，复制前检查，分叉直接复制已验证的 phase/队列，避免重放历史前缀。外部 I/O 和回调捕获状态不参与自动回滚。
+
+用 `schedule_priority` 优先安排剩余路径较长的事件。已知截止时间时，`fit_deadline` 逐个试探工作槽数并返回可用计划、下界证明的不可行或未确定。用 `slack` 检查保持槽内顺序时每个事件的启动余量。三个独立任务耗时为 3、2、4，两个槽按编号调度需要 6 个时间单位，优先调度用 5 个达到下界。
+
+部署到固定宽度缓冲时，`buffer_layout` 把每条 FIFO 的峰值换算为带对齐的字节偏移及总量。调整执行顺序时，`checkpoint().resume_on` 在核对模型和每个算子的已执行次数后恢复新计划。示例 `parallel_plan` 在两个源完成后交换它们的顺序，随后只执行合并和输出，最终得到 5。示例 `edge_batches` 演示保存与读取二进制断点。
+
+[源码仓库](https://github.com/yyyt0807/MoonRateFlow)提供两项独立复核。运行 `python tools/verify_package.py` 检查本地 ZIP 和四后端消费工程。按[独立应用验证](docs/workloads.md)准备两份固定样本，可重放 911 次执行的 MP3 模型，逐项核对真实用电读数的 3,289 个小时值、137 个整窗和结尾余量。外部输入和宿主工具不进入模块包。[CI 运行记录](https://github.com/yyyt0807/MoonRateFlow/actions)与[版本归档](https://github.com/yyyt0807/MoonRateFlow/releases/tag/v0.1.0)可按提交核对。

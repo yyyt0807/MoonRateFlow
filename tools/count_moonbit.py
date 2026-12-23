@@ -5,7 +5,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 names = subprocess.check_output(
-    ["git", "ls-files", "-z", "--", "*.mbt"], cwd=root
+    ["git", "-c", f"safe.directory={root.as_posix()}", "ls-files", "-z", "--", "*.mbt"], cwd=root
 ).decode("utf-8").split("\0")
 counts = {"library": 0, "tests": 0, "examples": 0}
 
