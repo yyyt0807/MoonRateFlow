@@ -4,16 +4,47 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare Windows archive utility
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $gitTools = Join-Path $env:ProgramFiles 'Git/usr/bin'
+          if (Test-Path -LiteralPath (Join-Path $gitTools 'unzip.exe')) {
+            $gitTools >> $env:GITHUB_PATH
+            $env:PATH = "$gitTools;$env:PATH"
+          }
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Unable to prepare unzip' }
+          }
+          unzip -v
+          if ($LASTEXITCODE -ne 0) { throw 'unzip unavailable' }
+      - name: Prepare Windows compiler path compatibility
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./tools/windows/build-shim.ps1
+          $shim = (Resolve-Path '_build/windows-path-shims').Path
+          "MOONC_OVERRIDE=$shim/moonc.exe" >> $env:GITHUB_ENV
+          "MOONFMT_OVERRIDE=$shim/moonfmt.exe" >> $env:GITHUB_ENV
+          "MOONINFO_OVERRIDE=$shim/mooninfo.exe" >> $env:GITHUB_ENV
       - uses: hustcer/setup-moonbit@618b32d610fecdbe9069cefcc01b7bcdb03ede29
         with:
-          version: '0.10.20+65efd5b93'
-          core-version: '0.10.20+65efd5b93'
+          version: '1.0.0-rc1+3c0520448'
+          core-version: '1.0.0-rc1+3c0520448'
       - run: moon version --all
       - run: moon fmt --check
       - run: moon check --target all --deny-warn
@@ -24,8 +55,22 @@ jobs:
           moon run examples/audio_blocks --deny-warn
           moon run examples/edge_batches --deny-warn
           moon run examples/parallel_plan --deny-warn
-      - run: python3 tools/count_moonbit.py 4001
+      - run: python tools/count_moonbit.py 4001
+      - name: Check packaged sources and four independent backends
+        run: python tools/verify_package.py
+      - name: Verify independent fixtures on manual Linux runs
+        if: github.event_name == 'workflow_dispatch' && runner.os == 'Linux'
+        run: |
+          curl -fsSL --retry 2 --max-time 600 https://sstuijk.estue.nl/tools/sdf3/download/files/examples/mp3decoder_block_parallelism.xml -o _build/mp3.xml
+          curl -fsSL --retry 2 --max-time 600 https://archive.ics.uci.edu/static/public/374/appliances+energy+prediction.zip -o _build/energy.zip
+          moon build examples/workload --target js --release --deny-warn
+          python tools/verify_workload.py
       - run: |
           moon info
           git diff --exit-code
-          test -z "$(git status --porcelain)"
+          python -c "import subprocess; assert not subprocess.check_output(['git', 'status', '--porcelain']).strip()"
+
+      - name: December core integration
+        run: moon run examples/transactional_pipeline --deny-warn
+      - name: Bounded timed pipeline and independent timing claim
+        run: moon run examples/timed_pipeline --deny-warn

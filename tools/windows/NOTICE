@@ -1,0 +1,14 @@
+Optional Windows MoonBit path compatibility utility
+
+SPDX-License-Identifier: Apache-2.0
+
+Reused from the local MoonTUF compatibility utility through the MoonUriTemplate
+workspace copy (tools/windows/path_shim.c, build-shim.ps1 and moon.ps1).
+The source projects declare Apache-2.0; the original source header is retained.
+The accompanying LICENSE contains the applicable Apache License 2.0 terms.
+
+This host-only utility normalizes DOS extended path arguments before launching
+official MoonBit executables. It contains no dataflow or scheduler logic.
+MoonRateFlow's original MoonBit runtime and synthetic fixtures use the root MIT
+license. This utility is optional and is not required by Linux or published
+library consumers. Do not count it as effective MoonBit production source.
