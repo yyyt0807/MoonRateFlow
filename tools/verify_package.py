@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory(dir=root / "_build", prefix="verify-") as folde
         names = z.namelist()
         assert len(names) == len(set(n.casefold() for n in names))
         assert {"moon.mod", "LICENSE", "README.md", "timing.mbt", "deployment.mbt",
-                "placement.mbt", "atomic_run.mbt", "examples/edge_batches/main.mbt"} <= set(names)
+                "placement.mbt", "deadline_search.mbt", "atomic_run.mbt", "examples/edge_batches/main.mbt"} <= set(names)
         for name in names:
             assert not name.startswith("/") and "\\" not in name and ":" not in name
             assert not set(PurePosixPath(name).parts) & {
@@ -70,6 +70,8 @@ with tempfile.TemporaryDirectory(dir=root / "_build", prefix="verify-") as folde
   ignore(m.step((_,_) => Ok([[1,2]])))
   let wire = m.checkpoint().encode(x => Ok(Bytes::make(1,x.to_byte())))
   let restored = @flow.decode_checkpoint(wire[:], b => Ok(b[0].to_int()))
+  assert_eq(restored.checkpoint().steps_to_resume(t.execution_plan()),0)
+  assert_true(dag.search_deadline([1,1,1,1,1],5L,2) is @flow.Feasible(_,_))
   let switched = restored.checkpoint().resume_on(t.execution_plan())
   let reject : Array[@flow.Handler[Int]] = [(_,_) => Ok([[3,4]]), (_,_) => Err("reject")]
   assert_true(try { ignore(switched.run_atomic(reject[:],2,copy_token=x => x));false }

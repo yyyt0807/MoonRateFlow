@@ -69,6 +69,29 @@ pub fn[T] Checkpoint::resume_on(
   target : Plan,
   max_tokens~ : Int32 = 1000000,
 ) -> Machine[T] raise RuntimeError {
+  ignore(self.find_handoff(target, max_tokens, false))
+  target.restore_at(self.step, self.periods, self.tokens[:], max_tokens~)
+}
+
+///|
+/// Number of additional source firings until resume_on can switch to target.
+/// Does not execute handlers or copy payloads. Recheck the live checkpoint
+/// after the source firings commit, especially if a callback failed.
+pub fn[T] Checkpoint::steps_to_resume(
+  self : Checkpoint[T],
+  target : Plan,
+  max_tokens~ : Int32 = 1000000,
+) -> Int32 raise RuntimeError {
+  self.find_handoff(target, max_tokens, true)
+}
+
+///|
+fn[T] Checkpoint::find_handoff(
+  self : Checkpoint[T],
+  target : Plan,
+  max_tokens : Int32,
+  lookahead : Bool,
+) -> Int32 raise RuntimeError {
   let src = self.plan.graph
   let dst = target.graph
   if src.actor_count() != dst.actor_count() ||
@@ -94,14 +117,30 @@ pub fn[T] Checkpoint::resume_on(
     }
   }
   let delta = FixedArray::make(src.actor_count(), 0)
-  for i in 0..<self.step {
-    delta[self.plan.order[i]] += 1
-    delta[target.order[i]] -= 1
-  }
-  for n in delta {
-    if n != 0 {
-      raise InvalidCheckpoint
+  let mut different = 0
+  // Track the number of nonzero actor deltas so a prefix costs O(1) to test.
+  fn adjust(actor : Int32, by : Int32) -> Unit {
+    if delta[actor] == 0 {
+      different += 1
+    }
+    delta[actor] += by
+    if delta[actor] == 0 {
+      different -= 1
     }
   }
-  target.restore_at(self.step, self.periods, self.tokens[:], max_tokens~)
+  if self.step == 0 {
+    return 0
+  }
+  let stop = if lookahead { self.plan.size() } else { self.step }
+  for i in 0..<stop {
+    adjust(self.plan.order[i], 1)
+    adjust(target.order[i], -1)
+    if i + 1 >= self.step && different == 0 {
+      if i + 1 == self.plan.size() && self.periods == 0xffff_ffff_ffff_ffffUL {
+        raise PeriodCounterOverflow
+      }
+      return i + 1 - self.step
+    }
+  }
+  raise InvalidCheckpoint
 }

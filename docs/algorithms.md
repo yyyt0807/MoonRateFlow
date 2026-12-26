@@ -35,3 +35,13 @@ Let A and E be actor and channel counts, R the number of rate entries, F the num
 - Coordinate tightening runs a bounded number of feasibility probes. Exact total search can be exponential; state count and the capacity-vector storage product are bounded. One popped state may branch for each unfinished actor. Frontier overhead per accepted branch is O(E+log Q) for Q frontier nodes.
 - Event provenance, wave grouping and critical path are linear in expanded firings plus materialized incidences; before allocating, an incidence limit is enforced.
 - Each firing touches only its ports and tokens. FIFO storage is the sum of witnessed peaks. Profiling does not scan unrelated channels at every step.
+
+## Fixed-pool deadline search
+
+For each topological prefix, append one ready event to a worker at the earliest time allowed by its predecessors and that worker's availability. Every feasible schedule induces a topological order by increasing start and then event ID, with simultaneous zero-duration dependencies in original ID order. Replaying that order on the same workers at earliest starts can only advance completion. Equal worker availability is interchangeable, and a zero-duration barrier needs no worker interval. This proves completeness when all branches finish. Each witness is checked using the separate timing verifier.
+
+The search is exponential. It charges one state per visited prefix including the root. With F events, I edges, W workers and S visited states, duplicate predecessor removal and the bound take O(I + F²) time. Each state costs at most O(F² + F min(F,W)²) time. The recursion depth is capped at 16 events. Beyond that size or on budget exhaustion, only an independently established lower bound can prove infeasibility. The search checks a single fixed pool and deadline. Feasibility alone does not establish the minimum pool size.
+
+## Earliest safe handoff
+
+After verifying graph compatibility and target token storage, scan both actor orders in lockstep. Each source occurrence increments that actor's counter and each target occurrence decrements it. Track how many counters are nonzero. The first zero count at or after the checkpoint is the first compatible cut, including a period wrap if necessary. Equal actor prefixes by multiplicity imply equal phases and equal total reads and writes on every single-producer/single-consumer FIFO. Token values come from the actual source machine. No handler is executed by this query. Runtime is linear in graph description and scanned prefix with one counter per actor. A required wrap at the maximum period number fails before execution.

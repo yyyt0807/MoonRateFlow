@@ -55,6 +55,17 @@ test "both heuristics may miss a feasible split and cannot certify worker minima
   let dag = d.freeze().verify([0, 1, 2, 3, 4]).event_dag()
   let costs = [3, 3, 2, 2, 2]
   assert_true(dag.fit_deadline(costs[:], 6L, 2) is Undecided(1))
+  assert_true(
+    dag.search_deadline(costs[:], 6L, 2, max_states=1) is Inconclusive(1),
+  )
+  guard dag.search_deadline(costs[:], 6L, 2) is Feasible(exact, _) else {
+    abort("missed a legal 3+3 / 2+2+2 packing")
+  }
+  assert_eq(exact.makespan(), 6L)
+  assert_true(exact.proven_optimal())
+  assert_eq(exact.execution_plan().size(), 5)
+  // Three jobs of length 3 cannot fit in two bins of length 5, despite a lower bound of 5.
+  assert_true(dag.search_deadline([3, 3, 3, 0, 0], 5L, 2) is Infeasible(_))
   assert_true(dag.fit_deadline(costs[:], 6L, 3) is Meets(_, false))
   // Independent witness [3+3] and [2+2+2].
   let witness : Array[TimedEvent] = Array::makei(5, i => {
@@ -150,6 +161,15 @@ test "deadline verdicts agree with exhaustive two-worker partitions on 256 indep
       optimum = optimum.min(left.max(total - left))
     }
     for deadline in 0..<13 {
+      match dag.search_deadline(costs[:], deadline.to_int64(), 2) {
+        Feasible(p, _) => {
+          assert_true(optimum <= deadline)
+          assert_true(p.makespan() <= deadline.to_int64())
+          assert_eq(p.execution_plan().size(), 4)
+        }
+        Infeasible(_) => assert_true(optimum > deadline)
+        Inconclusive(_) => abort("small instance exhausted search")
+      }
       match dag.fit_deadline(costs[:], deadline.to_int64(), 2) {
         DeadlineImpossible(lb) => {
           assert_true(optimum > deadline)

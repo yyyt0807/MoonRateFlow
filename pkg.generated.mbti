@@ -225,6 +225,7 @@ pub fn[T] Checkpoint::periods(Self[T]) -> UInt64
 pub fn[T] Checkpoint::position(Self[T]) -> Int32
 pub fn[T] Checkpoint::restore(Self[T], max_tokens? : Int32) -> Machine[T] raise RuntimeError
 pub fn[T] Checkpoint::resume_on(Self[T], Plan, max_tokens? : Int32) -> Machine[T] raise RuntimeError
+pub fn[T] Checkpoint::steps_to_resume(Self[T], Plan, max_tokens? : Int32) -> Int32 raise RuntimeError
 pub fn[T] Checkpoint::tokens(Self[T]) -> Array[Array[T]]
 
 pub struct CompileProfile {
@@ -246,6 +247,12 @@ pub(all) enum DeadlineResult {
   Meets(TimedPlan, Bool)
   DeadlineImpossible(Int64)
   Undecided(Int32)
+}
+
+pub(all) enum DeadlineSearch {
+  Feasible(TimedPlan, Int32)
+  Infeasible(Int32)
+  Inconclusive(Int32)
 }
 
 #derive(Eq, @debug.Debug)
@@ -300,6 +307,7 @@ pub fn EventDag::predecessors(Self, Int32) -> Array[Dependency]?
 pub fn EventDag::reorder(Self, ArrayView[Int32]) -> Plan raise
 pub fn EventDag::schedule_priority(Self, ArrayView[Int32], Int32, max_checks? : Int64) -> TimedPlan raise
 pub fn EventDag::schedule_timed(Self, ArrayView[Int32], Int32, max_checks? : Int64) -> TimedPlan raise
+pub fn EventDag::search_deadline(Self, ArrayView[Int32], Int64, Int32, max_states? : Int32) -> DeadlineSearch raise
 pub fn EventDag::size(Self) -> Int32
 pub fn EventDag::verify_timing(Self, ArrayView[Int32], Int32, ArrayView[TimedEvent]) -> TimedPlan raise
 pub fn EventDag::waves(Self) -> Array[Array[Int32]]

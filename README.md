@@ -92,3 +92,11 @@ proven_optimal 仅表示达到给定 EventDag 的工期下界，模型 deadline 
 部署到固定宽度缓冲时，`buffer_layout` 把每条 FIFO 的峰值换算为带对齐的字节偏移及总量。调整执行顺序时，`checkpoint().resume_on` 在核对模型和每个算子的已执行次数后恢复新计划。示例 `parallel_plan` 在两个源完成后交换它们的顺序，随后只执行合并和输出，最终得到 5。示例 `edge_batches` 演示保存与读取二进制断点。
 
 [源码仓库](https://github.com/yyyt0807/MoonRateFlow)提供两项独立复核。运行 `python tools/verify_package.py` 检查本地 ZIP 和四后端消费工程。按[独立应用验证](docs/workloads.md)准备两份固定样本，可重放 911 次执行的 MP3 模型，逐项核对真实用电读数的 3,289 个小时值、137 个整窗和结尾余量。外部输入和宿主工具不进入模块包。[CI 运行记录](https://github.com/yyyt0807/MoonRateFlow/actions)与[版本归档](https://github.com/yyyt0807/MoonRateFlow/releases/tag/v0.1.0)可按提交核对。
+
+## 主分支新增的截止时间搜索与安全切换
+
+运行 `moon run examples/parallel_plan`。对于耗时 3、3、2、2、2 的独立任务，原有两种快速策略在两个工作槽、期限 6 下均无法下结论。调用 `dag.search_deadline([3,3,2,2,2],6L,2)` 可得到一槽执行 3+3、另一槽执行 2+2+2 的合法安排。接口固定工作槽数，返回 `Feasible`、`Infeasible` 或 `Inconclusive` 及访问状态数。返回的计划经过 `verify_timing` 复核。搜索适用于小图，超过 16 个事件仅检查下界。默认最多访问 10 万个状态，硬上限 100 万。未完成搜索时不能据此增加硬件或拒绝任务。
+
+切换顺序时先调用 `checkpoint.steps_to_resume(target)`，得出还需在旧计划上成功执行几步。返回 0 可立即调用 `resume_on`。示例在解析完成后申请交换两个源的执行顺序，旧计划再执行一次投影就能切换。合并端仍按端口收到 8、3，写入端只收到一次 5。等待期间若处理失败，请在最新检查点重新计算。业务回调及外部写入仍由宿主管理。
+
+以上接口可通过源码或本地归档使用，已发布的 0.1.0 仍保留原有 API。

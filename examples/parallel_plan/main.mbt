@@ -32,10 +32,25 @@ fn main raise {
       Ok([])
     },
   ]
-  assert_eq(live.run(handlers[:], 2), 2)
+  assert_eq(live.run(handlers[:], 1), 1)
+  let pending = live.checkpoint().steps_to_resume(alternate, max_tokens=3)
+  assert_eq(pending, 1)
+  assert_eq(live.run(handlers[:], pending), 1)
   let migrated = live.checkpoint().resume_on(alternate, max_tokens=3)
   assert_eq(migrated.run_period(handlers[:]), 2)
   assert_eq(result, [5])
   assert_eq(migrated.periods(), 1UL)
+  let batch = @flow.Draft::new()
+  for i in 0..<5 {
+    ignore(batch.actor(i.to_string()))
+  }
+  let dag = batch.freeze().verify([0, 1, 2, 3, 4]).event_dag()
+  guard dag.search_deadline([3, 3, 2, 2, 2], 6L, 2) is @flow.Feasible(split, _) else {
+    abort("expected a feasible 3+3 and 2+2+2 split")
+  }
+  assert_eq(split.makespan(), 6L)
+  println(
+    "Safe switch after one more firing, output 5. Five independent tasks finish in 6.",
+  )
   println("parallel plan: two first-wave actors, weighted critical cost 18")
 }
